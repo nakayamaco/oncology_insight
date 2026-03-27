@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharm-Insight v1.0</title>
+    <!-- React & Babel CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        /* React NativeのスタイルをCSSに再現 */
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f4f7;
+            display: flex;
+            justify-content: center;
+        }
+        #root {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #f0f4f7;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            padding: 15px 20px;
+            background-color: #2c3e50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+        }
+        .header-title { font-size: 18px; font-weight: bold; margin: 0; }
+        
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-btn {
+            background-color: #34495e;
+            border: 1px solid #7f8c8d;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .progress { color: #bdc3c7; font-size: 14px; min-width: 80px; text-align: center; }
+        
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        
+        .card {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .info-card { border-left: 5px solid #3498db; }
+        
+        .label { font-size: 12px; font-weight: bold; color: #7f8c8d; margin-bottom: 5px; display: block; }
+        .med-text { font-size: 16px; color: #2c3e50; margin: 3px 0; display: block; }
+        .s-text { font-size: 16px; font-style: italic; margin-bottom: 10px; display: block; }
+        .o-text { font-size: 16px; color: #e67e22; font-weight: bold; display: block; white-space: pre-wrap; }
+        
+        .question-text { font-size: 18px; font-weight: bold; margin-bottom: 15px; display: block; }
+        
+        .option-button {
+            width: 100%;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dcdde1;
+            background-color: #fff;
+            margin-bottom: 10px;
+            text-align: left;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .option-button:hover { background-color: #f9f9f9; }
+        .selected-option { background-color: #d1e9ff !important; border-color: #3498db; }
+        
+        .result-title { font-size: 20px; font-weight: bold; margin-bottom: 10px; }
+        .correct-card { border-left: 8px solid #27ae60; }
+        .wrong-card { border-left: 8px solid #e74c3c; }
+        
+        .soap-text { font-size: 15px; margin-bottom: 10px; line-height: 1.5; color: #2c3e50; }
+        
+        .outcome-card {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            border-top: 3px solid #f1c40f;
+            margin-bottom: 20px;
+        }
+        .bad-end-title { color: #e74c3c; font-weight: bold; margin-bottom: 5px; display: block; }
+        .good-end-title { color: #27ae60; font-weight: bold; margin-top: 15px; margin-bottom: 5px; display: block; }
+        .outcome-text { font-size: 14px; color: #34495e; }
+        
+        .footer {
+            padding: 15px;
+            background-color: #fff;
+            border-top: 1px solid #ddd;
+        }
+        .next-button {
+            width: 100%;
+            background-color: #3498db;
+            color: #fff;
+            padding: 18px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .next-button:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+        .next-button:active { background-color: #2980b9; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const cases = [
+            {
+                "id": "ONC-001",
+                "category": "大腸がん",
+                "title": "オキサリプラチンによる末梢神経障害への対応",
+                "difficulty": "⭐⭐",
+                "prescription":[ "エルプラット点滴静注、ゼローダ錠（カペシタビン）"],
+                "so_info": {
+                "s": "「冷たい飲み物を飲むと喉がピリピリする。手先も痺れて家事がしにくい」",
+                "o": "CapeOX療法1サイクル目、Day 5。手足のしびれ（Grade 1相当）。"
+                },
+                "question": "患者への適切なアドバイスとして優先度が低いものはどれか？",
+                "options": [
+                "冷たい飲み物や氷の使用を避ける",
+                "外出時は手袋や靴下で防寒する",
+                "痺れがひどいので直ちにゼローダの服用を中止するよう伝える",
+                "次回の診察時に症状の程度（ボタンがかけづらい等）を医師に伝える"
+                ],
+                "answerIndex": 2,
+                "soap_example": {
+                "a": "オキサリプラチン特有の急性末梢神経障害。冷感刺激による増悪が顕著である。",
+                "p": "防寒対策を指導。ゼローダは原因薬ではないため自己中断しないよう説明。次回点滴前の減量判定のため症状記録を推奨。"
+                },
+                "bad_end": "「痺れるなら薬を止めて様子を見ましょう」と誤った指導をした結果、原因ではない経口抗がん薬の中断により治療強度が低下し、さらに主治医との信頼関係を損ねてしまった。",
+                "good_end": "冷感刺激を避ける具体的な生活指導を行い、症状を記録したトレーシングレポートを提出。医師により次回のオキサリプラチンが適切に減量され、治療を継続することができた。"
+            },
+            {
+                "id": "ONC-002",
+                "category": "肺がん",
+                "title": "EGFR-TKI服用中の急性呼吸器症状",
+                "difficulty": "⭐⭐⭐",
+                "prescription":[ "タグリッソ錠（オシメルチニブ）"],
+                "so_info": {
+                "s": "「2、3日前から階段を上がると息が切れる。少し熱っぽく、乾いた咳が出る」",
+                "o": "服用開始4週目。SpO2 94%（平時98%）。バイタル：37.5℃。"
+                },
+                "question": "薬局薬剤師がとるべき直ちに行うべき対応は？",
+                "options": [
+                "市販の解熱鎮痛薬で様子を見るよう勧める",
+                "服用を直ちに中断させ、主治医へ緊急連絡・受診を指示する",
+                "次回の定期受診まで症状を記録するよう伝える",
+                "咳止め（リン酸コデイン等）の疑義照会を行う"
+                ],
+                "answerIndex": 1,
+                "soap_example": {
+                "a": "タグリッソによる間質性肺疾患（ILD）の疑い。初期対応の遅れが致命的になる可能性がある。",
+                "p": "服用中止を指示し、病院へ緊急連絡。薬剤性肺炎の可能性を考慮し、即時受診を徹底させた。"
+                },
+                "bad_end": "風邪と判断して市販薬を勧めてしまい、数日後に重症の間質性肺炎で緊急搬送される事態となった。初期症状の聞き取り不足が招いた重大な過失となった。",
+                "good_end": "わずかな息切れとSpO2の低下を見逃さず、即座に服用中止と受診を指示。早期のステロイド治療が開始されたことで間質性肺炎の重症化を防ぐことができた。"
+            },
+            {
+                "id": "ONC-003",
+                "category": "乳がん",
+                "title": "アロマターゼ阻害薬の適応判定（処方監査）",
+                "difficulty": "⭐⭐",
+                "prescription": ["アリミデックス錠（アナストロゾール）"],
+                "so_info": {
+                "s": "「手術後のホルモン治療と言われました。まだ生理は順調にあります」",
+                "o": "42歳女性、乳がん術後、閉経前。"
+                },
+                "question": "この処方における問題点は何か？",
+                "options": [
+                "アナストロゾールは閉経後乳がんが適応であり、閉経前には原則推奨されない",
+                "投与量が不足している",
+                "食後に服用しなければならない",
+                "骨粗鬆症の薬を併用しなければならない"
+                ],
+                "answerIndex": 0,
+                "soap_example": {
+                "a": "閉経前患者へのAI薬単独使用は不適切。エストロゲン低下によるフィードバックで卵巣が刺激されるリスクがある。",
+                "p": "医師へ疑義照会。タモキシフェンへの変更、またはLH-RHアゴニスト併用下での使用かを確認。"
+                },
+                "bad_end": "適応外であることに気づかず調剤。不適切なホルモン環境下での治療となり、再発リスクを高めるだけでなく、予期せぬ副作用を招く結果となった。",
+                "good_end": "患者の月経状況から適応外使用の疑いに気づき疑義照会。医師がタモキシフェンへの処方ミスを認め、適切な術後補助療法が開始された。"
+            },
+            {
+                "id": "ONC-004",
+                "category": "肝がん",
+                "title": "レンバチニブの初期用量確認",
+                "difficulty": "⭐⭐",
+                "prescription": ["レンビマカプセル（レンバチニブ）12mg 分1"],
+                "so_info": {
+                "s": "「初めて飲む薬なので、副作用が心配です」",
+                "o": "体重52kg、Child-Pugh分類 A、肝細胞がん。"
+                },
+                "question": "ガイドラインに基づく開始用量の評価は？",
+                "options": [
+                "12mgで妥当である",
+                "体重60kg未満のため、開始用量は8mgであるべき",
+                "体重に関わらず4mgから開始すべきである",
+                "肝機能が悪いため投与禁忌である"
+                ],
+                "answerIndex": 1,
+                "soap_example": {
+                "a": "レンバチニブは体重区分（60kg）によって開始用量が異なる。過量投与による副作用リスク（高血圧・手足症候群）が高い。",
+                "p": "医師へ疑義照会し、8mgへの変更を確認。血圧測定と手足のスキンケアについて指導。"
+                },
+                "bad_end": "体重区分を確認せず12mgで調剤。数日後にコントロール不能な高血圧と重度の手足症候群を発症し、治療開始早々に長期の中断を余儀なくされた。",
+                "good_end": "疑義照会により8mgへ減量。副作用が許容範囲内に収まり、休薬することなく長期間の治療継続が可能となった。"
+            },
+            {
+                "id": "ONC-005",
+                "category": "胃がん",
+                "title": "S-1服用中の下痢と休薬基準",
+                "difficulty": "⭐⭐",
+                "prescription": ["ティーエスワン配合カプセル（S-1）"],
+                "so_info": {
+                "s": "「1日に5回から6回、水のような便が出る。お腹も痛い」",
+                "o": "2週投与1週休薬の2週目。普段の排便は1日1回。"
+                },
+                "question": "適切な対応はどれか？",
+                "options": [
+                "下痢止めを飲んで、処方通り飲み切るよう伝える",
+                "休薬基準（Grade 2以上）に該当するため、服用を中断し主治医に連絡するよう伝える",
+                "水分を控えるよう指導する",
+                "次回のサイクルから減量すればよいと伝える"
+                ],
+                "answerIndex": 1,
+                "soap_example": {
+                "a": "下痢Grade 2〜3。S-1の重篤な粘膜障害や脱水につながる恐れがある。",
+                "p": "直ちに休薬を指示。脱水予防の水分補給を説明し、受診を勧奨。主治医へ下痢の発現状況を情報提供（TR送信）。"
+                },
+                "bad_end": "「あと数日だから頑張って飲みましょう」と継続を促した結果、高度な脱水と電解質異常で入院。重症の下痢により消化管出血を合併した。",
+                "good_end": "休薬基準を遵守させ、速やかに主治医へ報告。適切な休薬期間を設けたことで粘膜障害が回復し、次サイクルから安全に減量して再開できた。"
+            },
+            {
+                "id": "ONC-006",
+                "category": "乳がん",
+                "title": "AC療法における高度催吐リスク管理",
+                "difficulty": "⭐⭐⭐",
+                "prescription": ["アドリアシン、エンドキサン（AC療法）、デカドロン、イメンド、オランザピン"],
+                "so_info": {
+                "s": "「以前の吐き気がトラウマで、病院に行くだけで気分が悪くなる」",
+                "o": "予期性嘔吐の兆候あり。高度催吐性レジメン予定。"
+                },
+                "question": "制吐療法のアドヒアランス向上のための指導として最も適切なのは？",
+                "options": [
+                "「吐き気がしてから飲んでください」と伝える",
+                "オランザピンの副作用（眠気）を懸念し、服用を控えるよう提案する",
+                "「吐き気が出る前に抑え込むことが重要」と、4剤併用の意義を説明する",
+                "絶食を勧める"
+                ],
+                "answerIndex": 2,
+                "soap_example": {
+                "a": "予期性嘔吐を伴う高度催吐性リスク。ガイドライン推奨の4剤併用による徹底的な予防が必要。",
+                "p": "制吐薬の役割（予防・遅発性対策）を強調。オランザピンの眠気リスクと就寝前服用の利点を説明。"
+                },
+                "bad_end": "制吐薬の説明を怠り、患者が「薬を飲みたくない」と自己判断でオランザピンを服用せず。激しい嘔吐により治療への恐怖心がさらに強まり、治療拒否に至った。",
+                "good_end": "4剤併用の重要性を納得できるまで説明。懸念していた吐き気がほぼ完璧にコントロールされたことで、自信を持って2コース目以降の治療に臨めるようになった。"
+            },
+            {
+                "id": "ONC-007",
+                "category": "肺がん",
+                "title": "免疫チェックポイント阻害薬（ICI）のirAE監視",
+                "difficulty": "⭐⭐⭐",
+                "prescription": ["キイトルーダ（ペムブロリズマブ）"],
+                "so_info": {
+                "s": "「最近、体がだるくてやる気が出ない。目が少し黄色い気がする」",
+                "o": "投与3ヶ月目。AST/ALTの上襲（前回の2倍）。"
+                },
+                "question": "疑われる病態と対応は？",
+                "options": [
+                "キイトルーダの効果が出ている証拠なので継続する",
+                "単なる夏バテなので休息を勧める",
+                "irAE（免疫関連副作用）としての肝機能障害や内分泌障害を疑い、精査を依頼する",
+                "抗がん薬の休薬期間（wash-out）が必要と説明する"
+                ],
+                "answerIndex": 2,
+                "soap_example": {
+                "a": "irAEの疑い。非特異的な症状（倦怠感）から重症化することがある。肝機能・甲状腺機能等のチェックが必要。",
+                "p": "医師へ症状とバイタルを報告。irAEカードの携帯を再確認し、他科受診時もICI治療中であることを伝えるよう指導。"
+                },
+                "bad_end": "倦怠感を加齢や猛暑のせいにして経過観察を指示。その後、劇症肝炎を発症し、ICI治療の永久中止だけでなく、生命に関わる事態に陥った。",
+                "good_end": "irAE肝炎を疑い速やかに病院へ受診勧奨。早期にプレドニゾロンによる治療が開始されたことで肝機能が正常化し、irAE管理下での治療再開を検討できるまで回復した。"
+            },
+            {
+                "id": "ONC-008",
+                "category": "胃がん",
+                "title": "フッ化ピリミジン系による涙道障害",
+                "difficulty": "⭐⭐",
+                "prescription": ["ティーエスワン（S-1）"],
+                "so_info": {
+                "s": "「最近、目がうるんで涙がよく出る。目薬をさしても治らない」",
+                "o": "術後補助療法開始から3ヶ月経過。流涙あり。"
+                },
+                "question": "この症状に対する薬剤師の助言として適切なのは？",
+                "options": [
+                "「加齢によるものなので心配ない」と答える",
+                "S-1の副作用による涙道狭窄の可能性があるため、早めに眼科受診を勧める",
+                "市販の充血用目薬の使用を勧める",
+                "S-1を1週間休薬して様子を見るよう指示する"
+                ],
+                "answerIndex": 1,
+                "soap_example": {
+                "a": "S-1の代謝物が涙液中に移行することによる涙道炎・狭窄の疑い。放置すると不可逆的な閉塞を招く。",
+                "p": "眼科受診を勧奨し、主治医へ報告。人工涙液による洗浄などのセルフケアを提案。"
+                },
+                "bad_end": "「涙が出るのはよくあること」と軽視。半年後、涙道が完全に閉塞し、常に涙が溢れる状態に。改善には外科的な涙管チューブ挿入手術が必要となってしまった。",
+                "good_end": "流涙の初期段階で眼科受診を繋げた。涙道洗浄と点眼治療の併用、およびS-1の休薬・減量判断が適切に行われ、視覚機能を損なうことなく完遂できた。"
+            },
+            {
+                "id": "ONC-009",
+                "category": "大腸がん",
+                "title": "セツキシマブによる皮膚障害（ざ瘡様皮疹）",
+                "difficulty": "⭐⭐",
+                "prescription": ["アービタックス（セツキシマブ）"],
+                "so_info": {
+                "s": "「顔や背中にニキビのようなものができて痛痒い。外出するのが嫌だ」",
+                "o": "治療開始2週目。顔面全体に炎症性丘疹。"
+                },
+                "question": "皮膚症状の管理について誤っている指導はどれか？",
+                "options": [
+                "洗顔時はゴシゴシ擦らず、泡で優しく洗う",
+                "日焼け（紫外線）は症状を悪化させるため避ける",
+                "「薬が効いている証拠」と励まし、保湿とステロイド外用を徹底する",
+                "皮疹が出るのは不潔にしているせいだと伝える"
+                ],
+                "answerIndex": 3,
+                "soap_example": {
+                "a": "抗EGFR抗体薬特有の副作用。皮疹の発現は無増悪生存期間と相関するという報告があり、心理的ケアも重要。",
+                "p": "支持療法薬（ステロイド外用、保湿剤）の正しい塗布法を指導。QOL維持のためのアピアランスケアについても情報提供。"
+                },
+                "bad_end": "スキンケアの指導を怠り、「不潔だから」と誤った助言をした。患者は過剰な洗顔でさらに皮膚を痛め、二次感染による蜂窩織炎を発症。精神的苦痛から治療を中断した。",
+                "good_end": "適切な外用剤の使用と「治療効果の期待できるサイン」であることを伝えた。皮疹は出たものの適切にコントロールされ、患者は前向きに強力な治療を継続できた。"
+            },
+            {
+                "id": "ONC-010",
+                "category": "共通（緩和）",
+                "title": "オピオイド導入時の便秘対策",
+                "difficulty": "⭐",
+                "prescription": ["オキシコンチン錠、オキノーム散、スインプロイク錠"],
+                "so_info": {
+                "s": "「痛みは楽になったけど、便が全然出なくてお腹が張って苦しい」",
+                "o": "オピオイド開始後3日間排便なし。"
+                },
+                "question": "スインプロイク（ナルデメジン）の服用に関する適切な指導は？",
+                "options": [
+                "「下痢になったら服用してください」と伝える",
+                "「痛み止めを飲んでいる間は、毎日決まった時間に服用してください」と伝える",
+                "「市販のコーラックの方が効く」と勧める",
+                "「便が出たら服用を止めてください」と伝える"
+                ],
+                "answerIndex": 1,
+                "soap_example": {
+                "a": "オピオイド誘発性便秘症（OIC）。耐性が形成されない副作用であるため、継続的な予防投与が必要。",
+                "p": "ナルデメジンの機序（末梢のオピオイド受容体拮抗）を説明。便秘による疼痛治療の阻害を防ぐため、定時服用の遵守を指導。"
+                },
+                "bad_end": "「出たら休んで良い」と誤認させ、間欠的な服用に。便秘による腹部膨満感が強まり、患者は「痛み止めを飲むとろくなことがない」とオピオイド自体を中止し、激痛に苦しむことになった。",
+                "good_end": "予防的投与の重要性を丁寧に説明し、良好な排便習慣を維持。排便への不安が消えたことで、患者は適切にレスキュー薬（オキノーム）も使えるようになり、痛みのない生活を取り戻した。"
+            }
+        ];
+
+        function App() {
+            const [currentCaseIndex, setCurrentCaseIndex] = useState(0);
+            const [step, setStep] = useState(1); // 1: 処方, 2: クイズ, 3: 結果
+            const [selectedOption, setSelectedOption] = useState(null);
+
+            const currentCase = cases[currentCaseIndex];
+
+            // ステップを進める
+            const handleNextStep = () => {
+                if (step < 3) setStep(step + 1);
+            };
+
+            // 回答を選択
+            const handleAnswer = (index) => {
+                setSelectedOption(index);
+            };
+
+            // 次の症例へ（リセット含む）
+            const resetAndGoNext = () => {
+                setStep(1);
+                setSelectedOption(null);
+                setCurrentCaseIndex((currentCaseIndex + 1) % cases.length);
+            };
+
+            // 直接指定したインデックスに移動
+            const navigateTo = (index) => {
+                if (index >= 0 && index < cases.length) {
+                    setStep(1);
+                    setSelectedOption(null);
+                    setCurrentCaseIndex(index);
+                }
+            };
+
+            return (
+                <div style={{display: 'flex', flexDirection: 'column', height: '100%'}}>
+                    <div className="header">
+                        <h1 className="header-title">Pharm-Insight</h1>
+                        <div className="nav-controls">
+                            <button 
+                                className="nav-btn" 
+                                onClick={() => navigateTo(currentCaseIndex - 1)}
+                                disabled={currentCaseIndex === 0}
+                            >
+                                ◀ 前
+                            </button>
+                            <span className="progress">{currentCaseIndex + 1} / {cases.length}</span>
+                            <button 
+                                className="nav-btn" 
+                                onClick={() => navigateTo(currentCaseIndex + 1)}
+                                disabled={currentCaseIndex === cases.length - 1}
+                            >
+                                次 ▶
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="content">
+                        {/* タイトル表示 */}
+                        <div style={{marginBottom: '10px', fontSize: '14px', fontWeight: 'bold', color: '#34495e'}}>
+                            テーマ: {currentCase.title}
+                        </div>
+
+                        {/* Step 1: 処方提示 */}
+                        <div className="card">
+                            <span className="label">【処方内容】難易度:{currentCase.difficulty}</span>
+                            {currentCase.prescription.map((med, i) => (
+                                <span key={i} className="med-text">・{med}</span>
+                            ))}
+                        </div>
+
+                        {/* Step 2以降: 患者情報 */}
+                        {step >= 2 && (
+                            <div className="card info-card">
+                                <span className="label">【患者の状態 (S/O)】</span>
+                                <span className="s-text">S: {currentCase.so_info.s}</span>
+                                <span className="o-text">O: {currentCase.so_info.o}</span>
+                            </div>
+                        )}
+
+                        {/* Step 2: クイズ */}
+                        {step === 2 && (
+                            <div className="card">
+                                <span className="question-text">{currentCase.question}</span>
+                                {currentCase.options.map((opt, i) => (
+                                    <button 
+                                        key={i} 
+                                        className={`option-button ${selectedOption === i ? 'selected-option' : ''}`}
+                                        onClick={() => handleAnswer(i)}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Step 3: 結果と解説 */}
+                        {step === 3 && (
+                            <div>
+                                <div className={`card ${selectedOption === currentCase.answerIndex ? 'correct-card' : 'wrong-card'}`}>
+                                    <div className="result-title">
+                                        {selectedOption === currentCase.answerIndex ? "✅ 正解！" : "❌ 不正解"}
+                                    </div>
+                                    <span className="label">薬学的アセスメント(A):</span>
+                                    <p className="soap-text">{currentCase.soap_example.a}</p>
+                                    <span className="label">介入プラン(P):</span>
+                                    <p className="soap-text">{currentCase.soap_example.p}</p>
+                                </div>
+
+                                <div className="outcome-card">
+                                    <span className="bad-end-title">⚠️ 見逃した場合のアウトカム</span>
+                                    <p className="outcome-text">{currentCase.bad_end}</p>
+                                    <span className="good-end-title">✨ 介入した場合のアウトカム</span>
+                                    <p className="outcome-text">{currentCase.good_end}</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="footer">
+                        {step < 3 ? (
+                            <button 
+                                className="next-button" 
+                                disabled={step === 2 && selectedOption === null}
+                                onClick={handleNextStep}
+                            >
+                                {step === 1 ? "患者の状況を確認する" : "結果を見る"}
+                            </button>
+                        ) : (
+                            <button 
+                                className="next-button" 
+                                onClick={resetAndGoNext}
+                                disabled={currentCaseIndex === cases.length - 1}
+                            >
+                                {currentCaseIndex === cases.length - 1 ? "全症例 終了" : "次の症例へ"}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
